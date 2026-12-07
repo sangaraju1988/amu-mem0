@@ -128,8 +128,11 @@ memory.get(mid, entitlements={"mkt.campaign"})  # None: the rewrite carries hr.s
 
 Replacing the text without declaring where it came from marks the lineage
 incomplete, so the memory is hidden by default (as with `add()`). Pass
-`sources={}` to declare "no restricted inputs". Updating a memory does not
-rewrite its existing children: they were derived from the previous content.
+`sources={}` to declare "no restricted inputs". If an update adds labels to the
+memory's lineage (a tightening), those labels cascade to all of its descendants,
+the same way `restrict_source()` does, so a child written before the update is
+denied just as if it had been written after it. Updates that add no labels
+leave descendants untouched.
 
 **`restrict_source(source, labels)`** adds labels to a source and cascades them
 to every memory whose lineage names it, and to all of their descendants:
@@ -276,18 +279,12 @@ entitlements and to declare lineage truthfully.
 - **`infer=True` is unsupported** for gated data (see above).
 - **Only the sync OSS `Memory` is supported.** `AsyncMemory` and the hosted
   `MemoryClient` are not wrapped or tested.
-- **Updates don't propagate on their own.** A child's closure is computed when
-  the child is written. `GatedMemory.update()` on a parent does not rewrite its
-  children; `restrict_source()` does, for the source you name. Deleting a
-  memory through `GatedMemory.delete()` marks its descendants unverified;
-  deleting it through `gated.memory.delete()` does not.
-- **A child can keep stale lineage.** If a parent gains restrictions through
-  `update()` after a child was written, the child keeps the closure it was
-  written with and stays readable to requesters who can no longer read the
-  parent. Public results no longer include lineage, so the child does not
-  reveal the parent's id, but the stale closure itself is unresolved (future
-  work). `restrict_source()` does not have this gap, because it cascades to
-  children.
+- **Only gated writes propagate.** A child's closure is computed when the child
+  is written. A tightening `GatedMemory.update()` on a parent (one that adds
+  labels to its closed lineage), and `restrict_source()` for the source you
+  name, push the new labels to descendants. Deleting a memory through
+  `GatedMemory.delete()` marks its descendants unverified. Direct
+  `gated.memory.update()` and `gated.memory.delete()` calls do neither.
 - **`delete()` scans the store on first use.** It builds the reverse index
   before deleting, so the first `delete()` per `GatedMemory` costs a full,
   bounded scan, and on a store larger than `max_index_scan` it raises instead

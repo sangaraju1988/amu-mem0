@@ -119,13 +119,14 @@ registry is built here. That is White Paper 2's H2.
 
 ## Known limitations
 
-- **A child can keep stale lineage** (probed 2026-11-17). If a parent gains restrictions
-  through `update()` after its child was written, updates don't propagate to children by
-  design, so the child keeps its write-time closure and stays readable. Before lineage was
-  redacted from public results, the child's `metadata.amu.derived_from` also revealed the
-  parent's id; it no longer does (`test_child_of_restricted_parent_reveals_neither_lineage_nor_parent`).
-  The stale closure itself is future work. `restrict_source()` cascades to children and doesn't
-  have this gap.
+- **Stale lineage after `update()` (closed by the update cascade).** Probed 2026-11-17: a
+  parent that gained restrictions through `update()` after its child was written left the child
+  with its write-time closure, readable. Since the merge of `fix/update-path-gate` (`a538584`), a
+  tightening `GatedMemory.update()` pushes the new labels to every descendant through the same
+  rewrite `restrict_source()` uses (`test_update_tightening_denies_descendants`). Lineage is also
+  redacted from public results, so a child does not reveal its parent's id
+  (`test_child_of_restricted_parent_reveals_neither_lineage_nor_parent`). Direct
+  `gm.memory.update()` calls remain ungated and do not cascade.
 - **Deletes need the gated path.** Calls on `gm.memory` are ungated and skip descendant
   marking.
 - **The first `delete()` per `GatedMemory` scans the whole store** (bounded by

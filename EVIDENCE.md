@@ -16,6 +16,7 @@ All times UTC. Each entry links to a public, timestamped record.
 | 2026-11-16T14:24:37Z | Branch `fix/update-path-gate` (0.2.0, not merged or released): gated `update()` with monotonic lineage, `restrict_source()` cascade with reverse index; 38 tests (23 + 15 new); bench re-run at `2a7fb47` | https://github.com/sangaraju1988/amu-mem0/tree/fix/update-path-gate |
 | 2026-11-17T13:28:57Z | Branch `feat/revocation-fixture` (from `fix/update-path-gate`, 0.2.0, not merged or released): revocation-after-write fixture `tests/test_revocation.py` (14 tests), `amu_denied` removed from public responses, delete-time marking of descendants; 52 tests (23 + 15 + 14); bench re-run at `207ff52` | https://github.com/sangaraju1988/amu-mem0/tree/feat/revocation-fixture |
 | 2026-11-17T13:40:26Z | Same branch: lineage (`amu` record, incl. `derived_from` parent ids) redacted from public `search`/`get`/`get_all` results; 55 tests (23 + 15 + 17); bench re-run at `cc01b7e` | https://github.com/sangaraju1988/amu-mem0/tree/feat/revocation-fixture |
+| 2026-11-24 | Branch `fix/update-path-gate` (still 0.2.0, not merged or released): a tightening `GatedMemory.update()` now cascades the new labels to descendants (recompute, same rewrite as `restrict_source()`), closing the stale-closure gap raised on mem0 Discussion #7390; 43 tests (38 + 5 new); bench re-run at `a538584` | https://github.com/sangaraju1988/amu-mem0/commit/a538584 |
 
 ## Status
 
@@ -73,6 +74,28 @@ Same synthetic setup and seed. Every count, rate and recall value is identical t
 | amu-mem0 gate | 3.06 / 12.63 | 3.06 / 12.58 |
 
 Tests on this branch: 55 (`tests/test_gate.py` 23, `tests/test_update.py` 15, `tests/test_revocation.py` 17).
+### Update-cascade re-run (branch `fix/update-path-gate`, commit `a538584`, 2026-11-24T03:35:00Z)
+
+Same synthetic setup and seed. Compared with the `2a7fb47` run, the only changed fields in
+`bench.json` are latencies and `meta` (gate 0 / 2164 leaked, recall@10 0.999, sweep unchanged).
+The benchmark exercises `add` and `search` only; the write-path cost of the tightening cascade is
+not measured.
+
+Closed gap: before `a538584`, `GatedMemory.update()` rewrote only the target memory's own lineage, so
+a child written before its parent gained a restriction through `update()` stayed readable, while the
+same restriction through `restrict_source()` denied it. A tightening `update()` (one that adds labels to
+the closed lineage) now pushes those labels to every descendant through the same rewrite
+`restrict_source()` uses. Regression test: `test_update_tightening_denies_descendants`, which checks
+search, get and get_all; parity is pinned by `test_update_restrict_source_parity`, and no false denial by
+`test_update_without_tightening_leaves_descendants_readable`. Direct `gm.memory.update()` stays ungated
+(`test_direct_mem0_update_is_still_ungated`). Raised by Huzaifa Asim on mem0 Discussion #7390
+(2026-11-23); he has not run the fixture or verified these results.
+
+| Condition | p50 / p95 ms, `2a7fb47` | p50 / p95 ms, `a538584` |
+|---|---|---|
+| Plain mem0 | 2.02 / 2.08 | 2.05 / 2.15 |
+| Content-only filter | 2.87 / 2.97 | 2.91 / 3.05 |
+| amu-mem0 gate | 3.02 / 12.45 | 3.06 / 12.68 |
 
 ## To capture as PDF later
 
