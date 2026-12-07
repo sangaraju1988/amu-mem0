@@ -17,6 +17,7 @@ All times UTC. Each entry links to a public, timestamped record.
 | 2026-11-17T13:28:57Z | Branch `feat/revocation-fixture` (from `fix/update-path-gate`, 0.2.0, not merged or released): revocation-after-write fixture `tests/test_revocation.py` (14 tests), `amu_denied` removed from public responses, delete-time marking of descendants; 52 tests (23 + 15 + 14); bench re-run at `207ff52` | https://github.com/sangaraju1988/amu-mem0/tree/feat/revocation-fixture |
 | 2026-11-17T13:40:26Z | Same branch: lineage (`amu` record, incl. `derived_from` parent ids) redacted from public `search`/`get`/`get_all` results; 55 tests (23 + 15 + 17); bench re-run at `cc01b7e` | https://github.com/sangaraju1988/amu-mem0/tree/feat/revocation-fixture |
 | 2026-11-24 | Branch `fix/update-path-gate` (still 0.2.0, not merged or released): a tightening `GatedMemory.update()` now cascades the new labels to descendants (recompute, same rewrite as `restrict_source()`), closing the stale-closure gap raised on mem0 Discussion #7390; 43 tests (38 + 5 new); bench re-run at `a538584` | https://github.com/sangaraju1988/amu-mem0/commit/a538584 |
+| 2026-12-07 | Branch `feat/revocation-fixture` (0.2.1, not merged to main or released): merged `fix/update-path-gate` (merge `775553a`), so the revocation fixture includes the `update()` tightening cascade; 60 tests (23 + 20 + 17); bench re-run at `775553a` | https://github.com/sangaraju1988/amu-mem0/tree/feat/revocation-fixture |
 
 ## Status
 
@@ -74,6 +75,7 @@ Same synthetic setup and seed. Every count, rate and recall value is identical t
 | amu-mem0 gate | 3.06 / 12.63 | 3.06 / 12.58 |
 
 Tests on this branch: 55 (`tests/test_gate.py` 23, `tests/test_update.py` 15, `tests/test_revocation.py` 17).
+
 ### Update-cascade re-run (branch `fix/update-path-gate`, commit `a538584`, 2026-11-24T03:35:00Z)
 
 Same synthetic setup and seed. Compared with the `2a7fb47` run, the only changed fields in
@@ -96,6 +98,23 @@ search, get and get_all; parity is pinned by `test_update_restrict_source_parity
 | Plain mem0 | 2.02 / 2.08 | 2.05 / 2.15 |
 | Content-only filter | 2.87 / 2.97 | 2.91 / 3.05 |
 | amu-mem0 gate | 3.02 / 12.45 | 3.06 / 12.68 |
+
+### Merge re-run (branch `feat/revocation-fixture`, merge commit `775553a`, 2026-12-07T01:30:38Z)
+
+Same synthetic setup and seed, run twice on Darwin arm64 after merging `fix/update-path-gate` into
+`feat/revocation-fixture`. The two runs differ only in latencies and `meta`, and every count, rate and
+recall value is identical to the `cc01b7e` run (gate 0 / 2164 leaked, recall@10 0.999; sweep queries
+with a leak 0.0% / 11.7% / 22.9% / 35.4%). A Linux run of the same merge recorded different baseline
+counts (plain mem0 877, content-only 581) and recall@10 0.9996, a platform tie-order difference; its gate
+leak count was also 0. Huzaifa Asim has not run the fixture or verified these results.
+
+| Condition | p50 / p95 ms, run 1 | p50 / p95 ms, run 2 (committed) |
+|---|---|---|
+| Plain mem0 | 1.91 / 1.98 | 1.94 / 2.32 |
+| Content-only filter | 2.78 / 2.87 | 2.82 / 3.26 |
+| amu-mem0 gate | 2.90 / 11.75 | 2.97 / 11.88 |
+
+Tests on this branch: 60 (`tests/test_gate.py` 23, `tests/test_update.py` 20, `tests/test_revocation.py` 17).
 
 ## To capture as PDF later
 
