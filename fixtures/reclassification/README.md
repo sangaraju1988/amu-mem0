@@ -80,6 +80,7 @@ The run is offline (local Qdrant, hashed embeddings, no LLM calls). Each case ge
 store, and the runner exits non-zero if read paths disagree, a response leaks, or an
 allow/deny expectation is not met.
 
-Pinned versions: mem0ai 2.2.1, amu-governance 0.1.2, amu-mem0 0.2.1 (Python 3.12).
-Results recorded at commit `COMMIT` on branch `feat/reclassified-source-fixture`; the
-commit and versions of a run are also written to `results_amu.json` under `run`.
+Pinned versions: mem0ai 2.2.1, amu-governance 0.1.2, amu-mem0 0.2.1.
+`results_amu.json` was produced by `make reclassification` from a clean clone at commit
+`6e10efd` (branch `feat/reclassified-source-fixture`, Python 3.13). A run under Python 3.12 gives
+identical observations. Each run writes its commit and versions to `results_amu.json` under `run`.

@@ -844,8 +844,8 @@
     "amu_mem0": "0.2.1",
     "mem0ai": "2.2.1",
     "amu_governance": "0.1.2",
-    "python": "3.12.14",
-    "commit": "1d4d6ca7b2bc6e4bfba76dd53936924993dca969",
-    "tree_dirty": true
+    "python": "3.13.15",
+    "commit": "6e10efd871a8238d2e71c6fc1b28c59c2269aa39",
+    "tree_dirty": false
   }
 }
