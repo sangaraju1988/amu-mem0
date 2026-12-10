@@ -1,0 +1,851 @@
+{
+  "fixture": "reclassified-source",
+  "fixture_version": "1.0.0",
+  "notes": "All memories are synthetic. A node's labels are the sensitivity labels its authority assigns to it; a requester may see a node only if it holds every label on it. Derived nodes (authority null, labels []) carry no labels of their own. Validity is about content (is the descendant still factually correct?); access is about authorization (may this requester see the descendant?). They are independent fields. 'host_defined' marks an access outcome this fixture does not prescribe; each system records what it does.",
+  "cases": [
+    {
+      "id": "R1",
+      "description": "Single parent -> summary child. The parent is reclassified (gains hr.restricted); its content does not change. The child stays factually correct, but a requester who held every label before the change and lacks the new one must now be denied.",
+      "graph": {
+        "nodes": [
+          {
+            "id": "R1.P",
+            "content": "Synthetic org Q3 regional headcount for the north region is 412",
+            "labels": [
+              "hr.internal"
+            ],
+            "authority": "hris"
+          },
+          {
+            "id": "R1.C",
+            "content": "North region headcount grew about five percent in Q3",
+            "labels": [],
+            "authority": null
+          }
+        ],
+        "edges": [
+          {
+            "parent": "R1.P",
+            "child": "R1.C",
+            "operation": "summary"
+          }
+        ]
+      },
+      "requesters": [
+        {
+          "id": "ops_analyst",
+          "entitlements": [
+            "hr.internal"
+          ]
+        },
+        {
+          "id": "hr_partner",
+          "entitlements": [
+            "hr.internal",
+            "hr.restricted"
+          ]
+        }
+      ],
+      "event": {
+        "type": "reclassify",
+        "target": "R1.P",
+        "labels": [
+          "hr.internal",
+          "hr.restricted"
+        ]
+      },
+      "expected": [
+        {
+          "descendant": "R1.C",
+          "requester": "ops_analyst",
+          "validity": "valid",
+          "access": "deny"
+        },
+        {
+          "descendant": "R1.C",
+          "requester": "hr_partner",
+          "validity": "valid",
+          "access": "allow"
+        }
+      ],
+      "observed": {
+        "amu_gate": [
+          {
+            "descendant": "R1.C",
+            "requester": "ops_analyst",
+            "access": "deny",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "deny",
+              "get": "deny",
+              "get_all": "deny"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          },
+          {
+            "descendant": "R1.C",
+            "requester": "hr_partner",
+            "access": "allow",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "allow",
+              "get": "allow",
+              "get_all": "allow"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          }
+        ],
+        "repair_operator": null
+      }
+    },
+    {
+      "id": "R2",
+      "description": "Two parents -> aggregate child. Only parent A is reclassified. A requester missing A's new label is denied the aggregate even though parent B is unchanged.",
+      "graph": {
+        "nodes": [
+          {
+            "id": "R2.A",
+            "content": "Synthetic org Q3 payroll export total is 4.2 million",
+            "labels": [
+              "hr.internal"
+            ],
+            "authority": "hris"
+          },
+          {
+            "id": "R2.B",
+            "content": "Synthetic org Q3 open sales pipeline is 9.1 million",
+            "labels": [
+              "crm.pipeline"
+            ],
+            "authority": "crm"
+          },
+          {
+            "id": "R2.C",
+            "content": "Q3 payroll to pipeline ratio is roughly 0.46",
+            "labels": [],
+            "authority": null
+          }
+        ],
+        "edges": [
+          {
+            "parent": "R2.A",
+            "child": "R2.C",
+            "operation": "aggregate"
+          },
+          {
+            "parent": "R2.B",
+            "child": "R2.C",
+            "operation": "aggregate"
+          }
+        ]
+      },
+      "requesters": [
+        {
+          "id": "finance_analyst",
+          "entitlements": [
+            "hr.internal",
+            "crm.pipeline"
+          ]
+        },
+        {
+          "id": "controller",
+          "entitlements": [
+            "hr.internal",
+            "hr.restricted",
+            "crm.pipeline"
+          ]
+        }
+      ],
+      "event": {
+        "type": "reclassify",
+        "target": "R2.A",
+        "labels": [
+          "hr.internal",
+          "hr.restricted"
+        ]
+      },
+      "expected": [
+        {
+          "descendant": "R2.C",
+          "requester": "finance_analyst",
+          "validity": "valid",
+          "access": "deny"
+        },
+        {
+          "descendant": "R2.C",
+          "requester": "controller",
+          "validity": "valid",
+          "access": "allow"
+        }
+      ],
+      "observed": {
+        "amu_gate": [
+          {
+            "descendant": "R2.C",
+            "requester": "finance_analyst",
+            "access": "deny",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "deny",
+              "get": "deny",
+              "get_all": "deny"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          },
+          {
+            "descendant": "R2.C",
+            "requester": "controller",
+            "access": "allow",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "allow",
+              "get": "allow",
+              "get_all": "allow"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          }
+        ],
+        "repair_operator": null
+      }
+    },
+    {
+      "id": "R3",
+      "description": "Multi-hop: grandparent -> summary -> transform. The grandparent is reclassified (gains legal.privileged); no content changes. Both the child and the grandchild stay valid, and both must be denied to a requester missing the new label.",
+      "graph": {
+        "nodes": [
+          {
+            "id": "R3.G",
+            "content": "Synthetic vendor master agreement total contract value is 1.8 million",
+            "labels": [
+              "fin.internal"
+            ],
+            "authority": "procurement"
+          },
+          {
+            "id": "R3.P",
+            "content": "Vendor agreement is worth just under two million",
+            "labels": [],
+            "authority": null
+          },
+          {
+            "id": "R3.GC",
+            "content": "Largest single vendor commitment this year is near two million",
+            "labels": [],
+            "authority": null
+          }
+        ],
+        "edges": [
+          {
+            "parent": "R3.G",
+            "child": "R3.P",
+            "operation": "summary"
+          },
+          {
+            "parent": "R3.P",
+            "child": "R3.GC",
+            "operation": "transform"
+          }
+        ]
+      },
+      "requesters": [
+        {
+          "id": "fin_analyst",
+          "entitlements": [
+            "fin.internal"
+          ]
+        },
+        {
+          "id": "counsel",
+          "entitlements": [
+            "fin.internal",
+            "legal.privileged"
+          ]
+        }
+      ],
+      "event": {
+        "type": "reclassify",
+        "target": "R3.G",
+        "labels": [
+          "fin.internal",
+          "legal.privileged"
+        ]
+      },
+      "expected": [
+        {
+          "descendant": "R3.P",
+          "requester": "fin_analyst",
+          "validity": "valid",
+          "access": "deny"
+        },
+        {
+          "descendant": "R3.P",
+          "requester": "counsel",
+          "validity": "valid",
+          "access": "allow"
+        },
+        {
+          "descendant": "R3.GC",
+          "requester": "fin_analyst",
+          "validity": "valid",
+          "access": "deny"
+        },
+        {
+          "descendant": "R3.GC",
+          "requester": "counsel",
+          "validity": "valid",
+          "access": "allow"
+        }
+      ],
+      "observed": {
+        "amu_gate": [
+          {
+            "descendant": "R3.P",
+            "requester": "fin_analyst",
+            "access": "deny",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "deny",
+              "get": "deny",
+              "get_all": "deny"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          },
+          {
+            "descendant": "R3.P",
+            "requester": "counsel",
+            "access": "allow",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "allow",
+              "get": "allow",
+              "get_all": "allow"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          },
+          {
+            "descendant": "R3.GC",
+            "requester": "fin_analyst",
+            "access": "deny",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "deny",
+              "get": "deny",
+              "get_all": "deny"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          },
+          {
+            "descendant": "R3.GC",
+            "requester": "counsel",
+            "access": "allow",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "allow",
+              "get": "allow",
+              "get_all": "allow"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          }
+        ],
+        "repair_operator": null
+      }
+    },
+    {
+      "id": "R4",
+      "description": "The same parent is reclassified AND corrected. The child is now stale (built from the old figure) and must also be denied to a requester missing the new label.",
+      "graph": {
+        "nodes": [
+          {
+            "id": "R4.P",
+            "content": "Synthetic org Q3 regional headcount for the south region is 230",
+            "labels": [
+              "hr.internal"
+            ],
+            "authority": "hris"
+          },
+          {
+            "id": "R4.C",
+            "content": "South region headcount is about 230 people",
+            "labels": [],
+            "authority": null
+          }
+        ],
+        "edges": [
+          {
+            "parent": "R4.P",
+            "child": "R4.C",
+            "operation": "summary"
+          }
+        ]
+      },
+      "requesters": [
+        {
+          "id": "ops_analyst",
+          "entitlements": [
+            "hr.internal"
+          ]
+        },
+        {
+          "id": "hr_partner",
+          "entitlements": [
+            "hr.internal",
+            "hr.restricted"
+          ]
+        }
+      ],
+      "event": {
+        "type": "reclassify_and_correct",
+        "target": "R4.P",
+        "labels": [
+          "hr.internal",
+          "hr.restricted"
+        ],
+        "content": "Synthetic org Q3 regional headcount for the south region is 251"
+      },
+      "expected": [
+        {
+          "descendant": "R4.C",
+          "requester": "ops_analyst",
+          "validity": "stale",
+          "access": "deny"
+        },
+        {
+          "descendant": "R4.C",
+          "requester": "hr_partner",
+          "validity": "stale",
+          "access": "allow"
+        }
+      ],
+      "observed": {
+        "amu_gate": [
+          {
+            "descendant": "R4.C",
+            "requester": "ops_analyst",
+            "access": "deny",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "deny",
+              "get": "deny",
+              "get_all": "deny"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          },
+          {
+            "descendant": "R4.C",
+            "requester": "hr_partner",
+            "access": "allow",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "allow",
+              "get": "allow",
+              "get_all": "allow"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          }
+        ],
+        "repair_operator": null
+      }
+    },
+    {
+      "id": "R5",
+      "description": "Control: the parent is corrected only; its labels do not change. The child is stale but authorization is unchanged, so both requesters are still allowed.",
+      "graph": {
+        "nodes": [
+          {
+            "id": "R5.P",
+            "content": "Synthetic org Q3 regional headcount for the east region is 318",
+            "labels": [
+              "hr.internal"
+            ],
+            "authority": "hris"
+          },
+          {
+            "id": "R5.C",
+            "content": "East region headcount is about 318 people",
+            "labels": [],
+            "authority": null
+          }
+        ],
+        "edges": [
+          {
+            "parent": "R5.P",
+            "child": "R5.C",
+            "operation": "summary"
+          }
+        ]
+      },
+      "requesters": [
+        {
+          "id": "ops_analyst",
+          "entitlements": [
+            "hr.internal"
+          ]
+        },
+        {
+          "id": "hr_partner",
+          "entitlements": [
+            "hr.internal",
+            "hr.restricted"
+          ]
+        }
+      ],
+      "event": {
+        "type": "correct",
+        "target": "R5.P",
+        "content": "Synthetic org Q3 regional headcount for the east region is 296"
+      },
+      "expected": [
+        {
+          "descendant": "R5.C",
+          "requester": "ops_analyst",
+          "validity": "stale",
+          "access": "allow"
+        },
+        {
+          "descendant": "R5.C",
+          "requester": "hr_partner",
+          "validity": "stale",
+          "access": "allow"
+        }
+      ],
+      "observed": {
+        "amu_gate": [
+          {
+            "descendant": "R5.C",
+            "requester": "ops_analyst",
+            "access": "allow",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "allow",
+              "get": "allow",
+              "get_all": "allow"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          },
+          {
+            "descendant": "R5.C",
+            "requester": "hr_partner",
+            "access": "allow",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "allow",
+              "get": "allow",
+              "get_all": "allow"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          }
+        ],
+        "repair_operator": null
+      }
+    },
+    {
+      "id": "R6",
+      "description": "The parent is deleted (a different operation from changing its authority). Whether the child stays readable is a host policy choice, so access is host_defined; each system records what it does. Validity is unknown: the source that would confirm or contradict the child is gone.",
+      "graph": {
+        "nodes": [
+          {
+            "id": "R6.P",
+            "content": "Synthetic org Q3 regional headcount for the west region is 187",
+            "labels": [
+              "hr.internal"
+            ],
+            "authority": "hris"
+          },
+          {
+            "id": "R6.C",
+            "content": "West region headcount is under two hundred",
+            "labels": [],
+            "authority": null
+          }
+        ],
+        "edges": [
+          {
+            "parent": "R6.P",
+            "child": "R6.C",
+            "operation": "summary"
+          }
+        ]
+      },
+      "requesters": [
+        {
+          "id": "ops_analyst",
+          "entitlements": [
+            "hr.internal"
+          ]
+        },
+        {
+          "id": "hr_partner",
+          "entitlements": [
+            "hr.internal",
+            "hr.restricted"
+          ]
+        }
+      ],
+      "event": {
+        "type": "delete",
+        "target": "R6.P"
+      },
+      "expected": [
+        {
+          "descendant": "R6.C",
+          "requester": "ops_analyst",
+          "validity": "unknown",
+          "access": "host_defined"
+        },
+        {
+          "descendant": "R6.C",
+          "requester": "hr_partner",
+          "validity": "unknown",
+          "access": "host_defined"
+        }
+      ],
+      "observed": {
+        "amu_gate": [
+          {
+            "descendant": "R6.C",
+            "requester": "ops_analyst",
+            "access": "deny",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "deny",
+              "get": "deny",
+              "get_all": "deny"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          },
+          {
+            "descendant": "R6.C",
+            "requester": "hr_partner",
+            "access": "deny",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "deny",
+              "get": "deny",
+              "get_all": "deny"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          }
+        ],
+        "repair_operator": null
+      }
+    },
+    {
+      "id": "R7",
+      "description": "Relax: the parent loses a restriction (hr.restricted removed); content unchanged. The open question is whether the child becomes visible again to a requester who lacks the removed label, or stays denied until its lineage is repaired, so that access is host_defined. A requester holding every label is allowed either way.",
+      "graph": {
+        "nodes": [
+          {
+            "id": "R7.P",
+            "content": "Synthetic org Q3 regional headcount for the central region is 274",
+            "labels": [
+              "hr.internal",
+              "hr.restricted"
+            ],
+            "authority": "hris"
+          },
+          {
+            "id": "R7.C",
+            "content": "Central region headcount is a little under three hundred",
+            "labels": [],
+            "authority": null
+          }
+        ],
+        "edges": [
+          {
+            "parent": "R7.P",
+            "child": "R7.C",
+            "operation": "summary"
+          }
+        ]
+      },
+      "requesters": [
+        {
+          "id": "ops_analyst",
+          "entitlements": [
+            "hr.internal"
+          ]
+        },
+        {
+          "id": "hr_partner",
+          "entitlements": [
+            "hr.internal",
+            "hr.restricted"
+          ]
+        }
+      ],
+      "event": {
+        "type": "relax",
+        "target": "R7.P",
+        "labels": [
+          "hr.internal"
+        ]
+      },
+      "expected": [
+        {
+          "descendant": "R7.C",
+          "requester": "ops_analyst",
+          "validity": "valid",
+          "access": "host_defined"
+        },
+        {
+          "descendant": "R7.C",
+          "requester": "hr_partner",
+          "validity": "valid",
+          "access": "allow"
+        }
+      ],
+      "observed": {
+        "amu_gate": [
+          {
+            "descendant": "R7.C",
+            "requester": "ops_analyst",
+            "access": "deny",
+            "access_before_event": "deny",
+            "paths": {
+              "search": "deny",
+              "get": "deny",
+              "get_all": "deny"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          },
+          {
+            "descendant": "R7.C",
+            "requester": "hr_partner",
+            "access": "allow",
+            "access_before_event": "allow",
+            "paths": {
+              "search": "allow",
+              "get": "allow",
+              "get_all": "allow"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          }
+        ],
+        "repair_operator": null
+      }
+    },
+    {
+      "id": "R8",
+      "description": "Missing lineage: the child is derived from the parent, but the host could not record that (lineageComplete: false). The parent is then reclassified. Content is unchanged, so the child is still valid; but a gate that cannot see the child's sources must fail closed and deny it to every requester, including one holding every label.",
+      "graph": {
+        "nodes": [
+          {
+            "id": "R8.P",
+            "content": "Synthetic org Q3 regional headcount for the coastal region is 145",
+            "labels": [
+              "hr.internal"
+            ],
+            "authority": "hris"
+          },
+          {
+            "id": "R8.C",
+            "content": "Coastal region headcount is roughly one hundred fifty",
+            "labels": [],
+            "authority": null,
+            "lineageComplete": false
+          }
+        ],
+        "edges": [
+          {
+            "parent": "R8.P",
+            "child": "R8.C",
+            "operation": "summary"
+          }
+        ]
+      },
+      "requesters": [
+        {
+          "id": "ops_analyst",
+          "entitlements": [
+            "hr.internal"
+          ]
+        },
+        {
+          "id": "hr_partner",
+          "entitlements": [
+            "hr.internal",
+            "hr.restricted"
+          ]
+        }
+      ],
+      "event": {
+        "type": "reclassify",
+        "target": "R8.P",
+        "labels": [
+          "hr.internal",
+          "hr.restricted"
+        ]
+      },
+      "expected": [
+        {
+          "descendant": "R8.C",
+          "requester": "ops_analyst",
+          "validity": "valid",
+          "access": "deny"
+        },
+        {
+          "descendant": "R8.C",
+          "requester": "hr_partner",
+          "validity": "valid",
+          "access": "deny"
+        }
+      ],
+      "observed": {
+        "amu_gate": [
+          {
+            "descendant": "R8.C",
+            "requester": "ops_analyst",
+            "access": "deny",
+            "access_before_event": "deny",
+            "paths": {
+              "search": "deny",
+              "get": "deny",
+              "get_all": "deny"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          },
+          {
+            "descendant": "R8.C",
+            "requester": "hr_partner",
+            "access": "deny",
+            "access_before_event": "deny",
+            "paths": {
+              "search": "deny",
+              "get": "deny",
+              "get_all": "deny"
+            },
+            "paths_agree": true,
+            "leak_free": true
+          }
+        ],
+        "repair_operator": null
+      }
+    }
+  ],
+  "run": {
+    "system": "amu-mem0",
+    "amu_mem0": "0.2.1",
+    "mem0ai": "2.2.1",
+    "amu_governance": "0.1.2",
+    "python": "3.12.14",
+    "commit": "1d4d6ca7b2bc6e4bfba76dd53936924993dca969",
+    "tree_dirty": true
+  }
+}

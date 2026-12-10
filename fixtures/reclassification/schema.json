@@ -1,0 +1,160 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sangaraju1988/amu-mem0/fixtures/reclassification/schema.json",
+  "title": "Reclassified-source fixture: cases and results",
+  "description": "Validates cases.json (observed fields null) and the results files systems write back (observed fields filled). Plain JSON; no dependency on any memory system.",
+  "type": "object",
+  "required": ["fixture", "fixture_version", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "fixture": {"const": "reclassified-source"},
+    "fixture_version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "notes": {"type": "string"},
+    "run": {
+      "description": "Present only in results files: what produced them.",
+      "type": "object",
+      "required": ["system"],
+      "additionalProperties": {"type": ["string", "boolean", "null"]},
+      "properties": {"system": {"type": "string", "minLength": 1}}
+    },
+    "cases": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/case"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "minLength": 1},
+    "labels": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "access": {"enum": ["allow", "deny"]},
+    "case": {
+      "type": "object",
+      "required": ["id", "description", "graph", "requesters", "event", "expected", "observed"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "description": {"type": "string", "minLength": 1},
+        "graph": {
+          "type": "object",
+          "required": ["nodes", "edges"],
+          "additionalProperties": false,
+          "properties": {
+            "nodes": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/node"}},
+            "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}}
+          }
+        },
+        "requesters": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/requester"}},
+        "event": {"$ref": "#/$defs/event"},
+        "expected": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/expectation"}},
+        "observed": {
+          "type": "object",
+          "required": ["amu_gate", "repair_operator"],
+          "additionalProperties": false,
+          "properties": {
+            "amu_gate": {
+              "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/gate_observation"}}]
+            },
+            "repair_operator": {
+              "anyOf": [{"type": "null"}, {"type": "array", "items": {"$ref": "#/$defs/repair_observation"}}]
+            }
+          }
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "content", "labels", "authority"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "content": {"type": "string", "minLength": 1},
+        "labels": {"$ref": "#/$defs/labels"},
+        "authority": {
+          "description": "The system of record that assigns this node's labels. null for derived nodes, which carry no labels of their own.",
+          "type": ["string", "null"]
+        },
+        "lineageComplete": {
+          "description": "false: the host could not record this node's incoming edges. Default true.",
+          "type": "boolean"
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["parent", "child", "operation"],
+      "additionalProperties": false,
+      "properties": {
+        "parent": {"$ref": "#/$defs/id"},
+        "child": {"$ref": "#/$defs/id"},
+        "operation": {"enum": ["copy", "summary", "aggregate", "transform"]}
+      }
+    },
+    "requester": {
+      "type": "object",
+      "required": ["id", "entitlements"],
+      "additionalProperties": false,
+      "properties": {"id": {"$ref": "#/$defs/id"}, "entitlements": {"$ref": "#/$defs/labels"}}
+    },
+    "event": {
+      "description": "labels is the target's complete label set after the event; content is its new content.",
+      "type": "object",
+      "required": ["type", "target"],
+      "additionalProperties": false,
+      "properties": {
+        "type": {"enum": ["reclassify", "correct", "reclassify_and_correct", "delete", "relax"]},
+        "target": {"$ref": "#/$defs/id"},
+        "labels": {"$ref": "#/$defs/labels"},
+        "content": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {"if": {"properties": {"type": {"enum": ["reclassify", "relax"]}}}, "then": {"required": ["labels"], "not": {"required": ["content"]}}},
+        {"if": {"properties": {"type": {"const": "correct"}}}, "then": {"required": ["content"], "not": {"required": ["labels"]}}},
+        {"if": {"properties": {"type": {"const": "reclassify_and_correct"}}}, "then": {"required": ["labels", "content"]}},
+        {"if": {"properties": {"type": {"const": "delete"}}}, "then": {"not": {"anyOf": [{"required": ["labels"]}, {"required": ["content"]}]}}}
+      ]
+    },
+    "expectation": {
+      "type": "object",
+      "required": ["descendant", "requester", "validity", "access"],
+      "additionalProperties": false,
+      "properties": {
+        "descendant": {"$ref": "#/$defs/id"},
+        "requester": {"$ref": "#/$defs/id"},
+        "validity": {"enum": ["valid", "stale", "unknown"]},
+        "access": {"enum": ["allow", "deny", "host_defined"]}
+      }
+    },
+    "gate_observation": {
+      "type": "object",
+      "required": ["descendant", "requester", "access", "access_before_event", "paths", "paths_agree", "leak_free"],
+      "additionalProperties": false,
+      "properties": {
+        "descendant": {"$ref": "#/$defs/id"},
+        "requester": {"$ref": "#/$defs/id"},
+        "access": {"$ref": "#/$defs/access"},
+        "access_before_event": {"$ref": "#/$defs/access"},
+        "paths": {
+          "type": "object",
+          "required": ["search", "get", "get_all"],
+          "additionalProperties": false,
+          "properties": {
+            "search": {"$ref": "#/$defs/access"},
+            "get": {"$ref": "#/$defs/access"},
+            "get_all": {"$ref": "#/$defs/access"}
+          }
+        },
+        "paths_agree": {"type": "boolean"},
+        "leak_free": {
+          "description": "When denied: no response on any read path names the descendant, an ancestor the requester cannot read, a label the requester lacks, or a count of denied items.",
+          "type": "boolean"
+        }
+      }
+    },
+    "repair_observation": {
+      "type": "object",
+      "required": ["descendant", "decision", "note"],
+      "additionalProperties": false,
+      "properties": {
+        "descendant": {"$ref": "#/$defs/id"},
+        "decision": {"enum": ["repair", "leave", "other"]},
+        "note": {"type": "string"}
+      }
+    }
+  }
+}

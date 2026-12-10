@@ -1,4 +1,4 @@
-.PHONY: install test lint format bench
+.PHONY: install test lint format bench reclassification
 
 install:
 	uv sync
@@ -16,3 +16,6 @@ format:
 
 bench:
 	MEM0_TELEMETRY=False uv run python bench/run_bench.py
+
+reclassification:
+	MEM0_TELEMETRY=False uv run python fixtures/reclassification/run_amu.py
