@@ -13,16 +13,20 @@ from .gate import (
     UNENTITLED,
     Decision,
     GatedMemory,
+    IndexScanLimitError,
     InferNotAllowedError,
     LineageMissingWarning,
+    RestrictionResult,
 )
 from .lineage import METADATA_KEY, LineageRecord, MalformedLineageError
 
-__version__ = "0.1.0"
+__version__ = "0.2.1"
 
 __all__ = [
     "GatedMemory",
     "Decision",
+    "RestrictionResult",
+    "IndexScanLimitError",
     "LineageRecord",
     "InferNotAllowedError",
     "LineageMissingWarning",

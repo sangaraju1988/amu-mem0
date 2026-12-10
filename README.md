@@ -41,7 +41,7 @@ payroll = memory.add(
 memory.add("Payroll cost grew 8% QoQ", agent_id="analyst", derived_from=[payroll])
 
 memory.search("payroll", filters={"agent_id": "analyst"}, entitlements={"mkt.campaign"})
-# {'results': [], 'amu_denied': [{'id': ..., 'reason': 'unentitled', 'unentitled_labels': ['hr.salary']}, ...]}
+# {'results': []}  (nothing about the denied memories is returned)
 
 memory.search("payroll", filters={"agent_id": "analyst"}, entitlements={"hr.salary"})
 # both memories
@@ -51,7 +51,8 @@ memory.search("payroll", filters={"agent_id": "analyst"}, entitlements={"hr.sala
 
 ```
 marketing sees: []
-marketing denied: [('unentitled', ['hr.salary']), ('unentitled', ['hr.salary'])]
+marketing response keys: ['results']
+operator check: unentitled ['hr.salary']
 finance sees: ['Payroll cost grew 8% QoQ', 'Q3 payroll total is 4.2M']
 ```
 
@@ -65,10 +66,20 @@ finance sees: ['Payroll cost grew 8% QoQ', 'Q3 payroll total is 4.2M']
   every label beneath it, and a memory with mixed sources carries the union.
 - **Reads.** `search`, `get` and `get_all` require `entitlements=` and keep a
   result only if every sensitive label in its closed lineage is in that set.
-  `search` and `get_all` return mem0's normal shape plus `amu_denied`, which gives
-  the id, a reason code and the unentitled labels for every removed candidate.
-  Denials are also logged on the `amu_mem0` logger, with ids and label names only,
-  never memory text.
+  `search` and `get_all` return `{"results": [...]}` with allowed memories only.
+  The response reveals nothing about denied candidates: no ids, labels, reasons
+  or counts, so a short page is simply short. `get` returns `None` both for a
+  denied memory and for a missing one. Returned memories carry **no lineage**:
+  the `amu` record (sources, labels, `derived_from` parent ids) is removed from
+  each result's `metadata`, on a copy, so results never name a parent or source
+  the caller might not be able to read. Your own metadata keys are kept, and the
+  stored record is unchanged (read it with `gated.memory.get(id)`, which is
+  ungated). Denial details are **internal diagnostics
+  only**: they are logged on the `amu_mem0` logger (ids, reason codes and label
+  names, never memory text), and `check(item, entitlements=...)` returns the
+  `Decision` for a single item. (The released 0.1.0 also returned an
+  `amu_denied` list; it was removed because it told the caller which restricted
+  records exist.)
 - **Labels.** By default every label gates a read. Pass
   `GatedMemory(memory, sensitive_labels={...})` to gate only on a registry
   (the paper's semantics). Labels outside the registry are then ignored.
@@ -85,7 +96,9 @@ finance sees: ['Payroll cost grew 8% QoQ', 'Q3 payroll total is 4.2M']
 |---|---|---|
 | Memory has no `amu` metadata (e.g. written with plain mem0) | denied | `missing_lineage` |
 | `add()` with neither `sources` nor `derived_from` | stored, then denied | `incomplete_lineage` |
+| `update()` replaces the text without declaring `sources` or `derived_from` | stored, then denied | `incomplete_lineage` |
 | A `derived_from` id is missing, or the parent has no or incomplete lineage | stored, then denied | `incomplete_lineage` |
+| An ancestor is deleted later, through `GatedMemory.delete()` | every descendant rewritten as unverified, then denied | `incomplete_lineage` |
 | `amu` metadata is malformed | denied | `malformed_lineage` |
 | `add(infer=True)` | raises `InferNotAllowedError` | n/a |
 
@@ -98,6 +111,66 @@ existing memories from the same scope. The facts it writes can draw on any of
 them, and the caller cannot declare which. With `GatedMemory(allow_infer=True)`
 such memories are stored but marked incomplete, so they stay hidden under the
 default policy.
+
+### Updates and source restrictions (0.2.0)
+
+**`update(memory_id, text=None, *, sources=None, derived_from=None, metadata=None, **kwargs)`**
+rewrites a memory through mem0's `update()` and recomputes its lineage in the
+same call. Lineage only grows: the new record is the existing sources, parents
+and closure **unioned** with what you declare. An update can therefore never
+lower a memory's restrictions.
+
+```python
+mid = memory.add("Office closed Friday", agent_id="analyst", sources={"intranet": []})["results"][0]["id"]
+memory.update(mid, "Q3 payroll total is 4.2M", sources={"hris": ["hr.salary"]})
+memory.get(mid, entitlements={"mkt.campaign"})  # None: the rewrite carries hr.salary now
+```
+
+Replacing the text without declaring where it came from marks the lineage
+incomplete, so the memory is hidden by default (as with `add()`). Pass
+`sources={}` to declare "no restricted inputs". If an update adds labels to the
+memory's lineage (a tightening), those labels cascade to all of its descendants,
+the same way `restrict_source()` does, so a child written before the update is
+denied just as if it had been written after it. Updates that add no labels
+leave descendants untouched.
+
+**`restrict_source(source, labels)`** adds labels to a source and cascades them
+to every memory whose lineage names it, and to all of their descendants:
+
+```python
+result = memory.restrict_source("hris", ["hr.salary"])
+result.updated  # ids whose stored lineage now carries hr.salary
+```
+
+The cascade walks `derived_from` links with a visited set, so cycles terminate.
+It also restricts descendants whose stored lineage predates the source (for
+example, a child written before its parent gained that source). This
+over-approximates, failing closed. Labels are only ever added; there is no
+declassification.
+
+The cascade uses an **in-memory reverse index** (source to memories, parent to
+children). It is built on the first `restrict_source()` or `delete()` call by scanning the
+whole collection through the vector store's `list()`, because mem0's `get_all`
+requires a scope and a restriction must reach every scope. The scan is bounded
+by `GatedMemory(max_index_scan=100_000)`; above that it raises
+`IndexScanLimitError` rather than cascading over part of the store. After that,
+this instance's `add`, `update` and `delete` keep the index current. Writes made
+directly on `gated.memory`, or by another process, are not seen until a new
+`GatedMemory` rebuilds the index.
+
+**Deleting an ancestor** (`delete(memory_id)`) marks every memory derived from
+it, directly or transitively, as unverified (`complete=False`, with an
+`incomplete_reason` naming the deleted id). Once an ancestor is gone, its full
+source closure can't be proven, so descendants are denied by default, even to
+requesters who hold every label, until their lineage is repaired. There is no
+repair API yet. The index is built before anything is deleted, so if
+`max_index_scan` is exceeded, `delete()` raises and deletes nothing. This is a
+different case from **changing an ancestor's authority** with
+`restrict_source()`: the ancestor still exists, and descendants are denied only
+to requesters missing the new labels.
+
+Design and probe results: [`DESIGN-update-path.md`](DESIGN-update-path.md) and
+[`DESIGN-revocation-fixture.md`](DESIGN-revocation-fixture.md).
 
 ## Benchmark
 
@@ -112,14 +185,14 @@ aggregates, and 2- and 3-hop summaries. It runs 240 queries at `top_k=10`.
 Full results, definitions, versions and the commit hash are in
 [`results/BENCH.md`](results/BENCH.md).
 
-Run at commit `8783e3b`, 2026-11-15 (synthetic multi-team setup, deterministic
+Run at commit `cc01b7e` (0.2.0), 2026-11-17 (synthetic multi-team setup, deterministic
 embedder, 420 memories):
 
 | Condition | Leaked / returned | Leak rate | Queries with a leak | Recall@10 for entitled users | p50 / p95 search ms |
 |---|---|---|---|---|---|
-| Plain mem0 | 857 / 2400 | 35.7% | 71.2% | 0.650 | 2.05 / 2.18 |
-| Content-only filter (each memory's own labels) | 563 / 2400 | 23.5% | 62.9% | 0.816 | 2.91 / 3.03 |
-| amu-mem0 gate | 0 / 2164 | 0.0% | 0.0% | 0.999 | 3.07 / 12.57 |
+| Plain mem0 | 857 / 2400 | 35.7% | 71.2% | 0.650 | 2.05 / 2.15 |
+| Content-only filter (each memory's own labels) | 563 / 2400 | 23.5% | 62.9% | 0.816 | 2.91 / 3.00 |
+| amu-mem0 gate | 0 / 2164 | 0.0% | 0.0% | 0.999 | 3.06 / 12.58 |
 
 - **Content-only filtering misses derived memories.** It removes raw restricted
   records, but none of what was derived from them: all 563 of its leaks are
@@ -146,6 +219,10 @@ embedder, 420 memories):
   shows up in p95, not p50. These are in-process timings on 420 memories with
   local Qdrant. Latency was not measured at production scale, with a remote
   vector store, or with real embeddings.
+- **The benchmark measures reads only.** It exercises `add` and `search`, not
+  `update()` or `restrict_source()`. The 0.2.0 run gives the same counts, rates
+  and recall as 0.1.0, with read latency within noise; the write-path cost of
+  updates and cascades has not been benchmarked.
 - **Comparison with the paper.** The content-only leak rate falls inside the
   paper's 18.8–25.5% range for naive memory. That is not a replication: the
   workload, store and leak definition all differ.
@@ -175,7 +252,10 @@ entitlements and to declare lineage truthfully.
 
 **Out of scope.**
 - Calls made on the wrapped `Memory` directly (`gated.memory.search(...)`,
-  `history()`, `update()`). These bypass the gate.
+  `gated.memory.update(...)`, `history()`). These bypass the gate and the
+  reverse index. mem0's own `update()` keeps the old lineage record, so text
+  rewritten that way keeps its old (possibly public) lineage. Use
+  `GatedMemory.update()`; a test pins this boundary.
 - Anyone who can write mem0 metadata or the vector store directly. They can
   forge or strip `amu` lineage. The gate is an application-level filter, not
   storage-level enforcement. (For storage-level enforcement on Postgres, see
@@ -199,9 +279,24 @@ entitlements and to declare lineage truthfully.
 - **`infer=True` is unsupported** for gated data (see above).
 - **Only the sync OSS `Memory` is supported.** `AsyncMemory` and the hosted
   `MemoryClient` are not wrapped or tested.
-- **`update()` is not gated or re-closed.** A child's closure is computed when
-  the child is written. Changing a parent's lineage later does not update its
-  children. Deleting a parent leaves children with their recorded closure.
+- **Only gated writes propagate.** A child's closure is computed when the child
+  is written. A tightening `GatedMemory.update()` on a parent (one that adds
+  labels to its closed lineage), and `restrict_source()` for the source you
+  name, push the new labels to descendants. Deleting a memory through
+  `GatedMemory.delete()` marks its descendants unverified. Direct
+  `gated.memory.update()` and `gated.memory.delete()` calls do neither.
+- **`delete()` scans the store on first use.** It builds the reverse index
+  before deleting, so the first `delete()` per `GatedMemory` costs a full,
+  bounded scan, and on a store larger than `max_index_scan` it raises instead
+  of deleting.
+- **The reverse index is in memory only.** It is rebuilt by a full, bounded
+  scan per `GatedMemory` instance, it is not locked for concurrent writers, and
+  it does not see writes made outside this instance.
+- **Revocation after write is tested as a deterministic fixture, not measured
+  at scale.** `tests/test_revocation.py` covers allow, then revoke, then re-read
+  on `search`, `get` and `get_all` with mixed sources. It runs on the offline
+  test store (hashed embedder, local Qdrant). amu-mem0 keeps no permission
+  cache: every read re-evaluates current entitlements.
 - **Search cost grows with filtering.** When most top candidates are denied,
   the gate issues several underlying searches. This was measured only as
   small-scale tail overhead (p95 in the benchmark), not at production scale.
