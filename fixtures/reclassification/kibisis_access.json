@@ -3,7 +3,8 @@
     "system": "kibisis",
     "kibisis": "0.1.0a23",
     "commit": "835e1f46bceeff5196af3e4a1a3b86cced1ab1fb",
-    "fixture_commit": "edb8ee9a3c116a37c2a16436141c965ce73dca7e",
+    "fixture_version": "1.0.0",
+    "cases_sha256": "d6752a36202395728ecf03ae334c272ee1834a9543230a2d0c0432e1dbeb670d",
     "python": "3.14.9"
   },
   "rows": [

@@ -3,13 +3,11 @@
 Kibisis is https://github.com/Perseus-Computing-LLC/kibisis. Install it, then run this file from this
 directory (standard library otherwise):
 
-    pip install cryptography pydantic sqlcipher3 "kibisis-native==0.1.0a22"
-    pip install --no-deps "git+https://github.com/Perseus-Computing-LLC/kibisis@835e1f46bceeff5196af3e4a1a3b86cced1ab1fb"
+    pip install "git+https://github.com/Perseus-Computing-LLC/kibisis@835e1f46bceeff5196af3e4a1a3b86cced1ab1fb"
     python run_kibisis.py
 
-The lineage changes this run depends on are on Kibisis main but not yet in a PyPI release, and main pins
-a native package version that is not on PyPI either, hence ``--no-deps`` and the 0.1.0a22 native
-package (the lineage code is pure Python). ``results_kibisis.json`` records the commit pip installed.
+The lineage changes this run depends on are on Kibisis main and not yet in a PyPI release, hence the
+git install. ``results_kibisis.json`` records the commit pip installed.
 
 How a case maps. Kibisis stores no sensitivity labels, so this script keeps them on the host side next
 to the vault. Each node is written with ``derived_from`` set to refs to its direct parents; a node with
@@ -34,6 +32,7 @@ root), which is how an older Kibisis that checked only direct parents could be h
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import subprocess
 import sys
@@ -179,10 +178,11 @@ def main():
     errs = validate(doc, schema) + check_references(doc)
     assert not errs, errs
     sha = kibisis_commit()
-    fx_sha = subprocess.run(["git", "-C", str(FX), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    cases_sha256 = hashlib.sha256((FX / "cases.json").read_bytes()).hexdigest()
     out = copy.deepcopy(doc)
     out["run"] = {"system": "kibisis", "kibisis": kibisis.__version__, "commit": sha or None,
-                  "fixture_commit": fx_sha or None, "python": sys.version.split()[0]}
+                  "fixture_version": doc.get("fixture_version"), "cases_sha256": cases_sha256,
+                  "python": sys.version.split()[0]}
     access_rows = []
     for c in out["cases"]:
         h = Case(c)
