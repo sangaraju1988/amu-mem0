@@ -238,10 +238,15 @@ probability c, and dropped edges are silent.
 | 75.9% | 22.9% | 4.8% | 0.983 |
 | 49.9% | 35.4% | 11.2% | 0.949 |
 
-The paper recommends at least 90% lineage completeness, based on 0% measured
-leakage at 75–90% on its workloads. This workload is different: it drops whole
-derivation edges in a multi-hop graph, where the paper dropped columns within a
-flat result. Here some leakage remains at every coverage level below 100%.
+The paper's recommendation of at least 90% lineage completeness is superseded.
+It rested on a rounding problem in the paper's Experiment 3, which dropped no
+columns at all at 90%. In the [corrected experiment](https://github.com/sangaraju1988/Lineage-Aware-Memory/pull/4),
+which drops columns independently, the synthetic schema leaks 9.6% at 90%
+completeness and 6.8% at 95%, and TPC-H leaks 0.2% at 90%. Only complete lineage
+guarantees zero leakage. This repo's sweep also leaks at every coverage level
+tested below 100%. The two workloads differ, so the rates are not comparable:
+this one drops whole derivation edges in a multi-hop graph, where the paper
+drops columns within a flat result.
 
 ## Threat model
 
@@ -270,10 +275,11 @@ entitlements and to declare lineage truthfully.
 - **Zero leakage depends on lineage coverage.** The guarantee holds only if
   every derivation is declared. An undeclared edge is invisible to the gate.
   In the synthetic benchmark, with 90% of derivation edges recorded, 11.7% of
-  queries still returned at least one leaked memory. The paper recommends at
-  least 90% lineage completeness, and notes that deeper derivations raise the
-  requirement. Multi-hop agent memory is exactly that case. See the coverage
-  sweep in `results/BENCH.md`.
+  queries still returned at least one leaked memory. The paper's
+  recommendation of at least 90% lineage completeness is superseded: its
+  [corrected experiment](https://github.com/sangaraju1988/Lineage-Aware-Memory/pull/4)
+  also leaks at 90%, and only complete lineage guarantees zero leakage. See the
+  coverage sweep in `results/BENCH.md`.
 - **Derived-feature inference remains open.** A memory whose text paraphrases
   restricted data without a declared source is not caught.
 - **`infer=True` is unsupported** for gated data (see above).
