@@ -482,10 +482,13 @@ def render(out: dict) -> str:
         )
     lines += [
         "",
-        "The paper (doi:10.1109/ACCESS.2026.3730363) recommends at least 90% lineage completeness, having measured "
-        "0% leakage at 75-90% on its workloads. This is a different workload: whole derivation edges are dropped in "
-        "a multi-hop graph rather than columns within a flat result, and here residual leakage remains at every "
-        "coverage below 100%.",
+        "The recommendation of at least 90% lineage completeness in the paper (doi:10.1109/ACCESS.2026.3730363) is "
+        "superseded. It rested on a rounding problem in the paper's Experiment 3, which dropped no columns at all at "
+        "90%. In the [corrected experiment](https://github.com/sangaraju1988/Lineage-Aware-Memory/pull/4), which drops "
+        "columns independently, the synthetic schema leaks 9.6% at 90% completeness and 6.8% at 95%, and TPC-H leaks "
+        "0.2% at 90%. Only complete lineage guarantees zero leakage. This sweep also leaks at every coverage level "
+        "tested below 100%. The two workloads differ, so the rates are not comparable: this one drops whole derivation "
+        "edges in a multi-hop graph, where the paper drops columns within a flat result.",
         "",
     ]
     return "\n".join(lines)
