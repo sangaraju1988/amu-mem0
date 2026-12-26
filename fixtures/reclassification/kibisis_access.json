@@ -1,0 +1,408 @@
+{
+  "run": {
+    "system": "kibisis",
+    "kibisis": "0.1.0a23",
+    "commit": "835e1f46bceeff5196af3e4a1a3b86cced1ab1fb",
+    "fixture_version": "1.0.0",
+    "cases_sha256": "d6752a36202395728ecf03ae334c272ee1834a9543230a2d0c0432e1dbeb670d",
+    "python": "3.14.9"
+  },
+  "rows": [
+    {
+      "case": "R1",
+      "descendant": "R1.C",
+      "requester": "ops_analyst",
+      "expected_validity": "valid",
+      "expected_access": "deny",
+      "decision": "leave",
+      "flat": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      },
+      "host_closure": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      }
+    },
+    {
+      "case": "R1",
+      "descendant": "R1.C",
+      "requester": "hr_partner",
+      "expected_validity": "valid",
+      "expected_access": "allow",
+      "decision": "leave",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R2",
+      "descendant": "R2.C",
+      "requester": "finance_analyst",
+      "expected_validity": "valid",
+      "expected_access": "deny",
+      "decision": "leave",
+      "flat": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      },
+      "host_closure": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      }
+    },
+    {
+      "case": "R2",
+      "descendant": "R2.C",
+      "requester": "controller",
+      "expected_validity": "valid",
+      "expected_access": "allow",
+      "decision": "leave",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R3",
+      "descendant": "R3.P",
+      "requester": "fin_analyst",
+      "expected_validity": "valid",
+      "expected_access": "deny",
+      "decision": "leave",
+      "flat": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      },
+      "host_closure": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      }
+    },
+    {
+      "case": "R3",
+      "descendant": "R3.P",
+      "requester": "counsel",
+      "expected_validity": "valid",
+      "expected_access": "allow",
+      "decision": "leave",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R3",
+      "descendant": "R3.GC",
+      "requester": "fin_analyst",
+      "expected_validity": "valid",
+      "expected_access": "deny",
+      "decision": "leave",
+      "flat": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      },
+      "host_closure": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      }
+    },
+    {
+      "case": "R3",
+      "descendant": "R3.GC",
+      "requester": "counsel",
+      "expected_validity": "valid",
+      "expected_access": "allow",
+      "decision": "leave",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R4",
+      "descendant": "R4.C",
+      "requester": "ops_analyst",
+      "expected_validity": "stale",
+      "expected_access": "deny",
+      "decision": "repair",
+      "flat": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      },
+      "host_closure": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      }
+    },
+    {
+      "case": "R4",
+      "descendant": "R4.C",
+      "requester": "hr_partner",
+      "expected_validity": "stale",
+      "expected_access": "allow",
+      "decision": "repair",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R5",
+      "descendant": "R5.C",
+      "requester": "ops_analyst",
+      "expected_validity": "stale",
+      "expected_access": "allow",
+      "decision": "repair",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R5",
+      "descendant": "R5.C",
+      "requester": "hr_partner",
+      "expected_validity": "stale",
+      "expected_access": "allow",
+      "decision": "repair",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R6",
+      "descendant": "R6.C",
+      "requester": "ops_analyst",
+      "expected_validity": "unknown",
+      "expected_access": "host_defined",
+      "decision": "repair",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R6",
+      "descendant": "R6.C",
+      "requester": "hr_partner",
+      "expected_validity": "unknown",
+      "expected_access": "host_defined",
+      "decision": "repair",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R7",
+      "descendant": "R7.C",
+      "requester": "ops_analyst",
+      "expected_validity": "valid",
+      "expected_access": "host_defined",
+      "decision": "leave",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R7",
+      "descendant": "R7.C",
+      "requester": "hr_partner",
+      "expected_validity": "valid",
+      "expected_access": "allow",
+      "decision": "leave",
+      "flat": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      },
+      "host_closure": {
+        "search": "allow",
+        "search_keys": "allow",
+        "recall": "allow",
+        "get": "allow",
+        "list_entities": "allow"
+      }
+    },
+    {
+      "case": "R8",
+      "descendant": "R8.C",
+      "requester": "ops_analyst",
+      "expected_validity": "valid",
+      "expected_access": "deny",
+      "decision": "leave",
+      "flat": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      },
+      "host_closure": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      }
+    },
+    {
+      "case": "R8",
+      "descendant": "R8.C",
+      "requester": "hr_partner",
+      "expected_validity": "valid",
+      "expected_access": "deny",
+      "decision": "leave",
+      "flat": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      },
+      "host_closure": {
+        "search": "deny",
+        "search_keys": "deny",
+        "recall": "deny",
+        "get": "deny",
+        "list_entities": "deny"
+      }
+    }
+  ]
+}
